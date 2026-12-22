@@ -1,9 +1,10 @@
 # cell_scan: this app's own settings, on top of components/lte_netif/sdkconfig.lte.
-# one factory image that fills the flash (partitions.csv), NVS for the crystal value
+# One factory image using the full 16 MB flash; NVS stores the crystal value.
 CONFIG_PARTITION_TABLE_CUSTOM=y
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
-# flash: dio (qio in sdkconfig.lte): any WROOM module
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+# flash: DIO mode for broad module compatibility
 CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
 # CONFIG_ESPTOOLPY_FLASHMODE_QIO is not set
-# the receive-only decoders for any cell (run-time REG tables, 4-port MIB)
+# Receive-only decoders for any cell (run-time REG tables, 4-port MIB)
 CONFIG_LTE_PHY_ANY_CELL=y
