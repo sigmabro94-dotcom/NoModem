@@ -3,7 +3,7 @@
  * them; console commands on the "scan" task (core 1). */
 #include <math.h>
 #include <stdlib.h>
-#include <string.h>
+#include <string.h>\n#include <stdio.h>
 
 #include "esp_idf_version.h"
 #include "esp_system.h"
@@ -13,7 +13,7 @@
 #include "board_xtal.h"
 #include "lab_shell.h"
 #include "scan.h"
-#include "sdr_os.h"
+#include "sdr_os.h"\n#include "cell_oled.h"
 
 #define SCAN_CORE 1
 #define P sdr_console_printf
