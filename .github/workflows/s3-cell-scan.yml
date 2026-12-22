@@ -25,13 +25,16 @@ jobs:
           cd apps/cell_scan
           idf.py -B build set-target esp32s3
           idf.py -B build build
-      - name: Upload firmware artifacts
+      - name: Upload complete flash bundle
         uses: actions/upload-artifact@v4
         with:
-          name: esp32s3-cell-scan
+          name: esp32s3-cell-scan-complete
           path: |
-            apps/cell_scan/build/*.bin
-            apps/cell_scan/build/*.elf
-            apps/cell_scan/build/*.map
+            apps/cell_scan/build/cell_scan.bin
+            apps/cell_scan/build/bootloader/bootloader.bin
+            apps/cell_scan/build/partition_table/partition-table.bin
+            apps/cell_scan/build/flash_args
+            apps/cell_scan/build/cell_scan.elf
+            apps/cell_scan/build/cell_scan.map
           if-no-files-found: error
           retention-days: 14
