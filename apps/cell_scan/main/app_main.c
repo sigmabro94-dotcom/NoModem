@@ -3,7 +3,8 @@
  * them; console commands on the "scan" task (core 1). */
 #include <math.h>
 #include <stdlib.h>
-#include <string.h>\n#include <stdio.h>
+#include <string.h>
+#include <stdio.h>\n#include <stdio.h>
 
 #include "esp_idf_version.h"
 #include "esp_system.h"
@@ -13,7 +14,8 @@
 #include "board_xtal.h"
 #include "lab_shell.h"
 #include "scan.h"
-#include "sdr_os.h"\n#include "cell_oled.h"
+#include "sdr_os.h"
+#include "cell_oled.h"\n#include "cell_oled.h"
 
 #define SCAN_CORE 1
 #define P sdr_console_printf
@@ -84,6 +86,9 @@ static void cmd_scan(char **w, int n)
 	}
 	g_n = scan_run(ranges, count, g_stored ? 3 : CS_SHIFTS_WIDE, g_cells, SCAN_CELLS_MAX);
 	scan_print(g_cells, g_n);
+	char oled_count[24];
+	snprintf(oled_count, sizeof(oled_count), "CELLS FOUND: %d", g_n > 0 ? g_n : 0);
+	cell_oled_status("SCAN COMPLETE", oled_count, "USB: scan again");
 	calibrate();
 }
 
@@ -152,9 +157,9 @@ static void scan_task(void *arg)
 	if (rc == 0) rc = esp_sdr_rx_set_gain(40);
 	if (rc == 0) rc = scan_init();
 	g_start_rc = rc;
-	if (rc != 0) P("cell_scan: start failed (%d)\n", rc);
-	else P("cell_scan: ready; crystal %ld ppb (%s). Commands: scan [band | from to], lock <MHz> [PCI], xtal [clear], "
-	       "selftest, diag <MHz>\n", (long)ppb, g_stored ? "stored" : "not measured yet");
+	if (rc != 0) { P("cell_scan: start failed (%d)\n", rc); cell_oled_status("START ERROR", "CHECK USB LOG", "RX SCAN OFF"); }
+	else { cell_oled_status("READY", "RX ONLY SCANNER", "USB: scan"); P("cell_scan: ready; crystal %ld ppb (%s). Commands: scan [band | from to], lock <MHz> [PCI], xtal [clear], "
+	       "selftest, diag <MHz>\n", (long)ppb, g_stored ? "stored" : "not measured yet"); }
 	static const struct lab_shell shell = {build_stamp, no_sim, sim_none, sim_clear, run};
 	lab_shell_run(&shell);
 }
@@ -162,6 +167,7 @@ static void scan_task(void *arg)
 void app_main(void)
 {
 	sdr_os_init();
+	cell_oled_init();
 	esp_log_set_vprintf(sdr_console_vprintf);
 	if (xTaskCreatePinnedToCore(scan_task, "scan", 16384, NULL, 5, NULL, SCAN_CORE) != pdPASS)
 		P("cell_scan: no memory for the task\n");
