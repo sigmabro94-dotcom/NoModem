@@ -42,8 +42,7 @@ static void calibrate(void)
 	int which;
 	if (scan_xtal_measure(g_cells, g_n, &ppb, &which) != 0) return;
 	if (labs(ppb) > SCAN_XTAL_MAX_PPB) {
-		P("crystal: %ld ppb is beyond +-%d ppm: not used (check the board, or scan with `ppb` set near it)
-",
+		P("crystal: %ld ppb is beyond +-%d ppm: not used (check the board, or scan with `ppb` set near it)\n",
 		  (long)ppb, SCAN_XTAL_MAX_PPB / 1000);
 		return;
 	}
@@ -52,13 +51,11 @@ static void calibrate(void)
 	P("crystal: %ld ppb (cell at %ld.%ld MHz, PCI %d)", (long)ppb, (long)(g_cells[which].khz / 1000),
 	  (long)(g_cells[which].khz % 1000 / 100), g_cells[which].pci);
 	if (!store) {
-		P(", stored %ld ppb is within %d ppb: kept
-", (long)stored, tolerance_ppb);
+		P(", stored %ld ppb is within %d ppb: kept\n", (long)stored, tolerance_ppb);
 		ppb = stored;
 	} else {
 		g_stored = board_xtal_store(ppb) == 0;
-		P("%s
-", g_stored ? ", stored" : ", NOT stored (NVS error)");
+		P("%s\n", g_stored ? ", stored" : ", NOT stored (NVS error)");
 	}
 	(void)esp_sdr_set_freq_corr_ppb(ppb);
 }
@@ -82,8 +79,7 @@ static void cmd_scan(char **w, int n)
 				r[0][1] = k;
 			}
 		if (!r[0][0]) {
-			P("scan: band %d is not an FDD band this radio reaches
-", band);
+			P("scan: band %d is not an FDD band this radio reaches\n", band);
 			return;
 		}
 		ranges = (const int32_t (*)[2])r, count = 1;
@@ -102,14 +98,11 @@ static void cmd_xtal(char **w, int n)
 	int32_t ppb;
 	if (n == 2 && !strcmp(w[1], "clear")) {
 		g_stored = false;
-		P("xtal: %s
-", board_xtal_clear() == 0 ? "cleared; the next scan measures it again" : "clear failed");
+		P("xtal: %s\n", board_xtal_clear() == 0 ? "cleared; the next scan measures it again" : "clear failed");
 	} else if (board_xtal_load(&ppb) == 0) {
-		P("xtal: %ld ppb (stored)
-", (long)ppb);
+		P("xtal: %ld ppb (stored)\n", (long)ppb);
 	} else {
-		P("xtal: nothing stored yet; a scan that finds a cell measures it
-");
+		P("xtal: nothing stored yet; a scan that finds a cell measures it\n");
 	}
 }
 
@@ -123,8 +116,7 @@ static bool needs_radio(const char *c)
 static bool run(char **w, int n)
 {
 	if (g_start_rc != 0 && needs_radio(w[0])) { /* a failed start leaves the buffers NULL: say so, don't crash */
-		P("%s: not available, the start failed (%d); see the lines printed after reset
-", w[0], g_start_rc);
+		P("%s: not available, the start failed (%d); see the lines printed after reset\n", w[0], g_start_rc);
 		return true;
 	}
 	if (!strcmp(w[0], "scan") && n <= 3) cmd_scan(w, n);
@@ -135,19 +127,15 @@ static bool run(char **w, int n)
 	else if (!strcmp(w[0], "diag") && n == 2) { /* one raster point, every step printed; the crystal is not stored */
 		const int32_t k = mhz_to_khz(w[1]), r[1][2] = {{k, k}};
 		scan_diag = 1;
-		P("diag: ppb %ld
-", (long)esp_sdr_get_freq_corr_ppb());
+		P("diag: ppb %ld\n", (long)esp_sdr_get_freq_corr_ppb());
 		g_n = scan_run(r, 1, CS_SHIFTS_WIDE, g_cells, SCAN_CELLS_MAX);
 		scan_diag = 0;
 		scan_print(g_cells, g_n);
 	}
-	else if (!strcmp(w[0], "gain") && n == 2) P("gain %s: %d
-", w[1], esp_sdr_rx_set_gain(atoi(w[1])));
-	else if (!strcmp(w[0], "ppb") && n == 2) P("ppb %s: %d
-", w[1], esp_sdr_set_freq_corr_ppb(atoi(w[1])));
+	else if (!strcmp(w[0], "gain") && n == 2) P("gain %s: %d\n", w[1], esp_sdr_rx_set_gain(atoi(w[1])));
+	else if (!strcmp(w[0], "ppb") && n == 2) P("ppb %s: %d\n", w[1], esp_sdr_set_freq_corr_ppb(atoi(w[1])));
 	else if (!strcmp(w[0], "heap"))
-		P("heap int_free=%u int_min=%u stack_unused=%u
-", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
+		P("heap int_free=%u int_min=%u stack_unused=%u\n", (unsigned)heap_caps_get_free_size(MALLOC_CAP_INTERNAL),
 		  (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_INTERNAL), (unsigned)uxTaskGetStackHighWaterMark(NULL));
 	else return false;
 	return true;
@@ -160,8 +148,7 @@ static const char *sim_clear(void) { return "no SIM in this firmware"; }
 static void scan_task(void *arg)
 {
 	(void)arg;
-	P("cell_scan %s idf %s reset=%d (receive only)
-", build_stamp, IDF_VER, (int)esp_reset_reason());
+	P("cell_scan %s idf %s reset=%d (receive only)\n", build_stamp, IDF_VER, (int)esp_reset_reason());
 	int32_t ppb = 0;
 	g_stored = board_xtal_load(&ppb) == 0;
 	int rc = esp_sdr_set_freq_corr_ppb(ppb);
@@ -170,11 +157,9 @@ static void scan_task(void *arg)
 	if (rc == 0) rc = esp_sdr_rx_set_gain(40);
 	if (rc == 0) rc = scan_init();
 	g_start_rc = rc;
-	if (rc != 0) { P("cell_scan: start failed (%d)
-", rc); cell_oled_status("START ERROR", "CHECK USB LOG", "RX SCAN OFF"); }
+	if (rc != 0) { P("cell_scan: start failed (%d)\n", rc); cell_oled_status("START ERROR", "CHECK USB LOG", "RX SCAN OFF"); }
 	else { cell_oled_status("READY", "RX ONLY SCANNER", "USB: scan"); P("cell_scan: ready; crystal %ld ppb (%s). Commands: scan [band | from to], lock <MHz> [PCI], xtal [clear], "
-	       "selftest, diag <MHz>
-", (long)ppb, g_stored ? "stored" : "not measured yet"); }
+	       "selftest, diag <MHz>\n", (long)ppb, g_stored ? "stored" : "not measured yet"); }
 	static const struct lab_shell shell = {build_stamp, no_sim, sim_none, sim_clear, run};
 	lab_shell_run(&shell);
 }
@@ -185,6 +170,5 @@ void app_main(void)
 	cell_oled_init();
 	esp_log_set_vprintf(sdr_console_vprintf);
 	if (xTaskCreatePinnedToCore(scan_task, "scan", 16384, NULL, 5, NULL, SCAN_CORE) != pdPASS)
-		P("cell_scan: no memory for the task
-");
+		P("cell_scan: no memory for the task\n");
 }
