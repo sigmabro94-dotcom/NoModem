@@ -1,0 +1,37 @@
+name: ESP32-S3 cell_scan build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "apps/cell_scan/**"
+      - "components/**"
+      - ".github/workflows/s3-cell-scan.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-cell-scan:
+    runs-on: ubuntu-latest
+    container: espressif/idf:v6.1.1
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build receive-only cell_scan for ESP32-S3
+        shell: bash
+        run: |
+          . "$IDF_PATH/export.sh"
+          cd apps/cell_scan
+          idf.py -B build set-target esp32s3
+          idf.py -B build build
+      - name: Upload firmware artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: esp32s3-cell-scan
+          path: |
+            apps/cell_scan/build/*.bin
+            apps/cell_scan/build/*.elf
+            apps/cell_scan/build/*.map
+          if-no-files-found: error
+          retention-days: 14
